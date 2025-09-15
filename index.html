@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>A-Frame AR Demo</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/aframe/1.4.0/aframe.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ar.js/2.2.2/aframe-ar.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+        }
+        #info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            z-index: 1000;
+            font-size: 14px;
+        }
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            z-index: 1001;
+        }
+    </style>
+</head>
+<body>
+    <div id="info">
+        <strong>AR Demo</strong><br>
+        Skieruj kamerę na marker Hiro<br>
+        lub dowolną płaską powierzchnię
+    </div>
+    <div id="loading">
+        Ładowanie AR...<br>
+        Proszę zezwolić na dostęp do kamery
+    </div>
+    <!-- A-Frame AR Scene -->
+    <a-scene
+        embedded
+        arjs="sourceType: webcam; debugUIEnabled: false; detectionMode: mono_and_matrix; matrixCodeType: 3x3;"
+        vr-mode-ui="enabled: false"
+        loading-screen="enabled: false">
+        <!-- Assets -->
+        <a-assets>
+            <a-asset-item id="animated-asset" src="#"></a-asset-item>
+        </a-assets>
+        <!-- Marker-based AR -->
+        <a-marker type="hiro">
+            <!-- 3D Objects on marker -->
+            <a-box
+                position="0 0.5 0"
+                material="color: #ff6b6b;"
+                animation="property: rotation; to: 360 360 0; loop: true; dur: 8000">
+            </a-box>
+            <a-sphere
+                position="-1 1.5 0"
+                radius="0.3"
+                material="color: #4ecdc4;"
+                animation="property: position; to: -1 2.5 0; dir: alternate; dur: 2000; loop: true">
+            </a-sphere>
+            <a-cylinder
+                position="1 0.75 0"
+                radius="0.3"
+                height="1.5"
+                material="color: #45b7d1;">
+            </a-cylinder>
+            <a-text
+                value="AR działa!"
+                position="0 2 0"
+                align="center"
+                color="#ffffff"
+                geometry="primitive: plane; width: 2; height: 0.5"
+                material="color: #333333; opacity: 0.8">
+            </a-text>
+        </a-marker>
+        <!-- Markerless AR (location-based) -->
+        <a-marker type="pattern" url="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==">
+            <a-torus
+                position="0 0.5 0"
+                color="#ff9ff3"
+                radius="0.5"
+                radius-tubular="0.1"
+                animation="property: rotation; to: 0 360 0; loop: true; dur: 5000">
+            </a-torus>
+        </a-marker>
+        <!-- Plain marker for testing -->
+        <a-marker preset="kanji">
+            <a-dodecahedron
+                position="0 1 0"
+                radius="0.5"
+                color="#ffa726"
+                animation="property: rotation; to: 360 0 360; loop: true; dur: 6000">
+            </a-dodecahedron>
+        </a-marker>
+        <!-- Interactive elements -->
+        <a-marker preset="custom" type="pattern" url="">
+            <a-entity id="interactive-group">
+                <a-icosahedron
+                    position="0 1 0"
+                    radius="0.3"
+                    color="#e91e63"
+                    class="clickable"
+                    animation="property: scale; to: 1.2 1.2 1.2; startEvents: click; dur: 200"
+                    animation__2="property: scale; to: 1 1 1; startEvents: animationcomplete; dur: 200">
+                </a-icosahedron>
+                <a-text
+                    value="Kliknij obiekt!"
+                    position="0 1.8 0"
+                    align="center"
+                    color="#ffffff">
+                </a-text>
+            </a-entity>
+        </a-marker>
+        <!-- Camera -->
+        <a-entity camera look-controls wasd-controls="enabled: false"></a-entity>
+    </a-scene>
+    <script>
+        // Hide loading screen when AR is ready
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(() => {
+                const loading = document.getElementById('loading');
+                if (loading) {
+                    loading.style.display = 'none';
+                }
+            }, 3000);
+        });
+        // Add click interactions
+        document.addEventListener('DOMContentLoaded', function() {
+            const clickableElements = document.querySelectorAll('.clickable');
+            clickableElements.forEach(element => {
+                element.addEventListener('click', function() {
+                    console.log('Object clicked!');
+                    // Change color on click
+                    const colors = ['#e91e63', '#2196f3', '#4caf50', '#ff9800', '#9c27b0'];
+                    const randomColor = colors[Math.floor(Math.random() * colors.length)];
+                    this.setAttribute('color', randomColor);
+                });
+            });
+        });
+        // AR.js events
+        document.addEventListener('camera-init', function (data) {
+            console.log('Camera initialized');
+        });
+        document.addEventListener('camera-error', function (error) {
+            console.error('Camera error:', error);
+            document.getElementById('loading').innerHTML =
+                'Błąd dostępu do kamery.<br>Sprawdź uprawnienia.';
+        });
+        // Marker detection events
+        document.addEventListener('markerFound', function(e) {
+            console.log('Marker found:', e.target);
+            document.getElementById('info').innerHTML =
+                '<strong>Marker znaleziony!</strong><br>Obiekt AR jest widoczny';
+        });
+        document.addEventListener('markerLost', function(e) {
+            console.log('Marker lost:', e.target);
+            document.getElementById('info').innerHTML =
+                '<strong>AR Demo</strong><br>Skieruj kamerę na marker';
+        });
+    </script>
+</body>
+</html>
